@@ -8629,13 +8629,6 @@ static void nvme_realize(PCIDevice *pci_dev, Error **errp)
          */
         n->params.serial = g_strdup(pn->params.serial);
         n->subsys = pn->subsys;
-
-        /*
-         * Assigning this link (strong link) causes an `object_unref` later in
-         * `object_release_link_property`. Increment the refcount to balance
-         * this out.
-         */
-        object_ref(OBJECT(pn->subsys));
     }
 
     if (!nvme_check_params(n, errp)) {
@@ -8706,12 +8699,7 @@ static void nvme_exit(PCIDevice *pci_dev)
         pcie_sriov_pf_exit(pci_dev);
     }
 
-    if (n->params.msix_exclusive_bar && !pci_is_vf(pci_dev)) {
-        msix_uninit_exclusive_bar(pci_dev);
-    } else {
-        msix_uninit(pci_dev, &n->bar0, &n->bar0);
-    }
-
+    msix_uninit(pci_dev, &n->bar0, &n->bar0);
     memory_region_del_subregion(&n->bar0, &n->iomem);
 }
 
